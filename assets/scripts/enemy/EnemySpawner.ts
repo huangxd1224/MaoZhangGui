@@ -71,6 +71,21 @@ export class EnemySpawner extends Component {
     /** 最近一次生成的出生点（自检用：应落在地图边缘之外） */
     private lastSpawnX = 0;
     private lastSpawnY = 0;
+    /**
+     * 出生点暂存向量（Step 8 性能自检：update 链路里不 new 对象）。
+     * randomSpawnPosition() 每刷一只怪都会调，返回复用同一个向量，
+     * 调用方只读 x/y/z 后立刻 setPosition，不会把引用存下来。
+     */
+    private readonly spawnPos = new Vec3();
+    /**
+     * 精英列表缓存（Step 8 性能自检：HudStatus 每帧读，不能每帧 new 数组）。
+     * aliveElites 每次访问会把内容重写进这个复用数组。
+     */
+    private readonly eliteCache: Enemy[] = [];
+    /**
+     * 抽签候选 id 缓存（Step 8 性能自检：抽签在 update 链路里，复用同一个数组）。
+     */
+    private readonly pickIds: string[] = [];
 
     /**
      * 死亡回调（箭头函数字段）。
@@ -202,15 +217,19 @@ export class EnemySpawner extends Component {
         return this.waveElapsed;
     }
 
-    /** 在场的精英（自检用：大胃王血量） */
+    /**
+     * 在场的精英（自检用：大胃王血量）。
+     * 返回的是**复用数组**（Step 8 性能自检：HUD 每帧读，不能每帧新建数组），
+     * 调用方只读、不保存引用。
+     */
     public get aliveElites(): Enemy[] {
-        const result: Enemy[] = [];
+        this.eliteCache.length = 0;
         for (const enemy of this.activeEnemies) {
             if (enemy.enemyConfig && enemy.enemyConfig.elite) {
-                result.push(enemy);
+                this.eliteCache.push(enemy);
             }
         }
-        return result;
+        return this.eliteCache;
     }
 
     /** 当前波次配置（自检用） */
@@ -321,7 +340,9 @@ export class EnemySpawner extends Component {
      */
     private pickEnemyId(): string | null {
         const mix = this.wave.mix;
-        const ids: string[] = [];
+        // 复用数组（Step 8 性能自检：抽签在 update 链路里，不能每次 new 一个数组）
+        const ids = this.pickIds;
+        ids.length = 0;
         let total = 0;
         for (const id of Object.keys(mix)) {
             if (!this.prototypeIds.has(id)) {
@@ -410,7 +431,10 @@ export class EnemySpawner extends Component {
         }
     }
 
-    /** 地图边缘之外的随机出生点（四条边外侧随机一条） */
+    /**
+     * 地图边缘之外的随机出生点（四条边外侧随机一条）。
+     * 返回的是复用向量（Step 8 性能自检：刷怪在 update 链路里，不能每只怪 new 一个 Vec3）。
+     */
     private randomSpawnPosition(): Vec3 {
         const margin = PROTOTYPE_ONLY.spawnMargin;
         const halfW = this.mapHalfWidth;
@@ -431,7 +455,8 @@ export class EnemySpawner extends Component {
             x = (Math.random() * 2 - 1) * halfW;
             y = halfH + margin;
         }
-        return new Vec3(this.mapCenterX + x, this.mapCenterY + y, 0);
+        this.spawnPos.set(this.mapCenterX + x, this.mapCenterY + y, 0);
+        return this.spawnPos;
     }
 
     /** 从场景的 MapBlock 读取地图范围 */

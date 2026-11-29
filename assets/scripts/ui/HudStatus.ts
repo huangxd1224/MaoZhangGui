@@ -13,6 +13,7 @@ import { _decorator, Component, Node, Graphics, Color, Label, Widget, UITransfor
 import { PlayerStats } from '../player/PlayerStats';
 import { UI_2D_LAYER } from '../core/Layers';
 import { GameManager } from '../core/GameManager';
+import { SaveManager } from '../core/SaveManager';
 import { GLOBAL, PROTOTYPE_ONLY } from '../Config';
 import { StallManager } from '../stall/StallManager';
 import { EnemySpawner } from '../enemy/EnemySpawner';
@@ -58,6 +59,10 @@ export class HudStatus extends Component {
     private eliteBarFill: Graphics | null = null;
     /** 精英血量文字 */
     private eliteLabel: Label | null = null;
+    /** Step 8：历史最高波次文字 */
+    private bestWaveLabel: Label | null = null;
+    /** 上次显示的最高波次（避免每帧重设字符串） */
+    private lastBestWave = -1;
     /** 上次绘制的血量（避免每帧重绘） */
     private lastBaseHp = -1;
     private lastEliteHp = -1;
@@ -100,6 +105,7 @@ export class HudStatus extends Component {
             }
         }
         this.buildStatusBars();
+        this.buildBestWaveText();
         this.refresh(true);
     }
 
@@ -110,6 +116,62 @@ export class HudStatus extends Component {
         this.refresh(false);
         this.refreshWave();
         this.refreshStatusBars();
+        this.refreshBestWave();
+    }
+
+    /**
+     * Step 8：主界面显示历史最高波次。
+     * 位置**跟着波次文字走**（运行时读 WaveText 的实际位置与尺寸），
+     * 排在它下方、左边缘对齐 —— 写死坐标在分辨率/字号变化时会和波次文字压在一起。
+     */
+    private buildBestWaveText(): void {
+        if (this.bestWaveLabel) {
+            return;
+        }
+        const canvasSize = this.node.scene?.getChildByPath('Canvas')?.getComponent(UITransform)?.contentSize;
+        const width = canvasSize ? canvasSize.width : 1280;
+        const fontSize = PROTOTYPE_ONLY.bestWaveTextFontSize;
+        const height = fontSize + 6;
+
+        // 优先按 WaveText 的实际位置对齐，取不到才用 Config 里的兜底坐标
+        let x = -width / 2 + PROTOTYPE_ONLY.bestWaveTextLeft;
+        let y = PROTOTYPE_ONLY.bestWaveTextY;
+        const waveNode = this.node.scene?.getChildByPath('Canvas/UI/WaveText');
+        const waveTransform = waveNode ? waveNode.getComponent(UITransform) : null;
+        if (waveNode && waveTransform) {
+            const wavePos = waveNode.position;
+            x = wavePos.x - waveTransform.contentSize.width / 2;
+            y = wavePos.y - waveTransform.contentSize.height / 2 - height / 2 - 4;
+        }
+
+        const node = new Node('BestWaveText');
+        node.layer = UI_2D_LAYER;
+        node.setPosition(x, y, 0);
+        const transform = node.addComponent(UITransform);
+        transform.setContentSize(240, height);
+        transform.setAnchorPoint(0, 0.5);
+        const label = node.addComponent(Label);
+        label.useSystemFont = true;
+        label.fontFamily = 'Arial';
+        label.fontSize = fontSize;
+        label.color = COLOR_TEXT;
+        label.horizontalAlign = HorizontalTextAlignment.LEFT;
+        label.verticalAlign = VerticalTextAlignment.CENTER;
+        label.cacheMode = Label.CacheMode.CHAR;
+        this.node.addChild(node);
+        this.bestWaveLabel = label;
+    }
+
+    /** 刷新历史最高波次（只在变化时改字符串） */
+    private refreshBestWave(): void {
+        if (!this.bestWaveLabel) {
+            return;
+        }
+        const best = SaveManager.bestWave;
+        if (best !== this.lastBestWave) {
+            this.lastBestWave = best;
+            this.bestWaveLabel.string = best > 0 ? `历史最高 ${best} 波` : '历史最高 — 波';
+        }
     }
 
     /**

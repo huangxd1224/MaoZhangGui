@@ -19,7 +19,8 @@ import { GLOBAL, PROTOTYPE_WAVES, WaveConfig } from '../Config';
 import { PlayerStats } from '../player/PlayerStats';
 import { UpgradePanel } from '../upgrade/UpgradePanel';
 import { UpgradeState } from './UpgradeState';
-import { RunState, RunSummary, ResultPanelPort, StallPanelPort } from './RunTypes';
+import { RunState, RunSummary, ResultPanelPort, StallPanelPort, DishOwner } from './RunTypes';
+import { SaveManager } from './SaveManager';
 
 const { ccclass } = _decorator;
 
@@ -60,6 +61,8 @@ export class GameManager extends Component {
     private stallPanel: StallPanelPort | null = null;
     /** 结算面板（Step 7） */
     private resultPanel: ResultPanelPort | null = null;
+    /** 菜品持有者（Step 8：结算时取本局解锁的菜写图鉴） */
+    private dishes: DishOwner | null = null;
 
     /** 当前波次在 PROTOTYPE_WAVES 中的下标 */
     private waveIndex = 0;
@@ -81,11 +84,13 @@ export class GameManager extends Component {
      * @param spawner 刷怪器
      * @param stats 玩家属性
      * @param panel 升级面板
+     * @param dishes 菜品持有者（Step 8：结算写图鉴用，可为空）
      */
-    public setup(spawner: WaveTarget, stats: PlayerStats, panel: UpgradePanel): void {
+    public setup(spawner: WaveTarget, stats: PlayerStats, panel: UpgradePanel, dishes?: DishOwner | null): void {
         this.spawner = spawner;
         this.stats = stats;
         this.panel = panel;
+        this.dishes = dishes ?? null;
         // 从第 1 波开始
         this.waveIndex = 0;
         this.waveTimer = 0;
@@ -96,6 +101,8 @@ export class GameManager extends Component {
         this.finished = false;
         this.spawner.setWave(PROTOTYPE_WAVES[0]);
         this.spawner.setSpawningEnabled(true);
+        // Step 8：开局就把「已到达第 1 波」写进存档（中途关掉预览也不丢）
+        SaveManager.recordBestWave(this.waveNumber);
     }
 
     /** 注入摆摊面板 */
@@ -197,6 +204,8 @@ export class GameManager extends Component {
         }
         this.waveIndex = next;
         this.spawner.setWave(PROTOTYPE_WAVES[next]);
+        // Step 8：每推进一波就写一次历史最高波次（中途退出预览也不丢）
+        SaveManager.recordBestWave(this.waveNumber);
     }
 
     /** 有待处理的升级 → 弹三选一（面板会暂停游戏） */
@@ -244,6 +253,12 @@ export class GameManager extends Component {
 
     /** 弹出结算面板 */
     private showResult(victory: boolean, reason: string): void {
+        // Step 8：把本局进度并进存档（最高波次 / 累计金币 / 图鉴 / 菜谱进度）
+        SaveManager.recordRun(
+            this.waveNumber,
+            this.stats ? this.stats.coins : 0,
+            this.dishes ? this.dishes.ownedDishIds() : [],
+        );
         const summary: RunSummary = {
             victory,
             elapsedSec: Math.round(this.runTime),

@@ -745,6 +745,14 @@ export interface PrototypeOnlyConfig {
     /** 结算面板几何（像素） */
     resultPanelWidth: number;
     resultPanelHeight: number;
+    /**
+     * 「历史最高波次」文字的位置（Step 8）。
+     * left = 距屏幕左边的距离（与场景里 WaveText 的 Widget.left 对齐，两者左边缘齐平），
+     * y = 相对 UI 中心的纵向位置（排在波次文字下方）。
+     */
+    bestWaveTextLeft: number;
+    bestWaveTextY: number;
+    bestWaveTextFontSize: number;
 }
 
 export const PROTOTYPE_ONLY: PrototypeOnlyConfig = {
@@ -803,4 +811,7 @@ export const PROTOTYPE_ONLY: PrototypeOnlyConfig = {
     stallOptionSpacing: 20,
     resultPanelWidth: 560,
     resultPanelHeight: 340,
+    bestWaveTextLeft: 159,
+    bestWaveTextY: 192,
+    bestWaveTextFontSize: 18,
 };

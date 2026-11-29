@@ -47,6 +47,16 @@ export class Skewer extends Component implements DishWeapon {
     /** 累计造成伤害（自检用） */
     private dealt = 0;
 
+    /** 对象池累计创建数（Step 8 性能自检：运行期不应增长 = 没有 instantiate 抖动） */
+    public get poolCreatedCount(): number {
+        return this.pool ? this.pool.created : 0;
+    }
+
+    /** 对象池空闲数（Step 8 性能自检） */
+    public get poolFreeCount(): number {
+        return this.pool ? this.pool.freeCount : 0;
+    }
+
     /**
      * 装配武器。
      * @param owner 发射者节点（玩家）

@@ -161,7 +161,11 @@ export class LoadoutPanel extends Component {
             return;
         }
         const stats = this.manager.weaponStats;
-        const key = stats.map((s) => `${s.dishId}:${s.level}`).join(',');
+        // 手工拼 key，不用 map().join() —— 后者每次都会新建两个数组（Step 8 性能自检）
+        let key = '';
+        for (const s of stats) {
+            key += `${s.dishId}:${s.level},`;
+        }
         if (key === this.lastWeaponKey) {
             return;
         }
@@ -180,7 +184,11 @@ export class LoadoutPanel extends Component {
     /** 刷新被动栏 */
     private refreshPassives(): void {
         const stacks = UpgradeState.passiveStacks;
-        const key = stacks.map((s) => `${s.id}:${s.stacks}`).join(',');
+        // 手工拼 key（不用 map().join()，理由同 refreshWeapons）
+        let key = '';
+        for (const s of stacks) {
+            key += `${s.id}:${s.stacks},`;
+        }
         if (key === this.lastPassiveKey) {
             return;
         }

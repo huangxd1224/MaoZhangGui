@@ -19,6 +19,11 @@ import { PASSIVES, PassiveConfig } from '../Config';
 export class UpgradeState {
     /** 被动 id → 已叠加层数 */
     private static readonly stacks = new Map<string, number>();
+    /**
+     * 被动列表缓存（Step 8 性能自检：HUD 每 0.2 秒读一次，
+     * 每次都 new 数组会持续制造垃圾 → 复用同一个数组）。
+     */
+    private static readonly stackCache: { id: string; stacks: number }[] = [];
 
     /**
      * 叠加一层被动。
@@ -39,9 +44,13 @@ export class UpgradeState {
         return this.stacks.get(passiveId) ?? 0;
     }
 
-    /** 已选被动（自检用：id + 层数） */
+    /**
+     * 已选被动（自检用：id + 层数）。
+     * 返回的是**复用数组**（Step 8 性能自检），调用方只读、不保存引用。
+     */
     public static get passiveStacks(): { id: string; stacks: number }[] {
-        const result: { id: string; stacks: number }[] = [];
+        const result = UpgradeState.stackCache;
+        result.length = 0;
         for (const passive of PASSIVES) {
             const count = this.stackOf(passive.id);
             if (count > 0) {

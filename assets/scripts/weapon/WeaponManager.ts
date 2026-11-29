@@ -13,6 +13,7 @@ import { _decorator, Component, Node } from 'cc';
 import { DISHES, DishConfig, PROTOTYPE_ONLY, PROTOTYPE_RECIPES, RecipeConfig } from '../Config';
 import { EnemySpawner } from '../enemy/EnemySpawner';
 import { GameManager } from '../core/GameManager';
+import { SaveManager } from '../core/SaveManager';
 import { DishUpgradeTarget } from '../upgrade/UpgradePanel';
 import { DishWeapon } from './DishWeapon';
 import { Skewer } from './Skewer';
@@ -35,6 +36,8 @@ export class WeaponManager extends Component implements DishUpgradeTarget {
     private readonly byDishId = new Map<string, DishWeapon>();
     /** 菜品 id → 等级 */
     private readonly levels = new Map<string, number>();
+    /** 武器统计缓存（Step 8 性能自检：weaponStats 复用同一个数组） */
+    private readonly weaponStatsCache: { dishId: string; level: number; hits: number; damage: number }[] = [];
 
     /**
      * 装配。
@@ -106,6 +109,8 @@ export class WeaponManager extends Component implements DishUpgradeTarget {
         this.weapons.push(weapon);
         this.byDishId.set(dishId, weapon);
         this.levels.set(dishId, level);
+        // Step 8：图鉴即刻落盘（中途关掉预览也不丢已解锁的菜）
+        SaveManager.recordUnlockedDishes(this.ownedDishIds());
         return true;
     }
 
@@ -194,6 +199,8 @@ export class WeaponManager extends Component implements DishUpgradeTarget {
         this.weapons.push(weapon);
         this.byDishId.set(recipe.id, weapon);
         this.levels.set(recipe.id, 1);
+        // Step 8：进化菜也算图鉴解锁
+        SaveManager.recordUnlockedDishes(this.ownedDishIds());
         return true;
     }
 
@@ -312,9 +319,11 @@ export class WeaponManager extends Component implements DishUpgradeTarget {
 
     /**
      * 每把菜的命中统计（自检用：确认四道菜都真的在生效）。
+     * 返回的是**复用数组**（Step 8 性能自检：HUD 每 0.2 秒读一次）。
      */
     public get weaponStats(): { dishId: string; level: number; hits: number; damage: number }[] {
-        const result: { dishId: string; level: number; hits: number; damage: number }[] = [];
+        const result = this.weaponStatsCache;
+        result.length = 0;
         for (const weapon of this.weapons) {
             result.push({
                 dishId: weapon.dishId,

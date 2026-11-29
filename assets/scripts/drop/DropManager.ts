@@ -123,6 +123,11 @@ export class DropManager extends Component {
         return this.activeDrops.length;
     }
 
+    /** 对象池累计创建数（Step 8 性能自检：运行期不应增长） */
+    public get poolCreatedCount(): number {
+        return this.pool ? this.pool.created : 0;
+    }
+
     /** 累计掉落数量（自检用） */
     public get droppedTotal(): number {
         return this.droppedCount;

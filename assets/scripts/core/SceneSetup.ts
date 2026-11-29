@@ -191,7 +191,8 @@ export class SceneSetup {
             managerNode.addComponent(UITransform);
         }
         const manager = managerNode.getComponent(GameManager) ?? managerNode.addComponent(GameManager);
-        manager.setup(spawner, stats, panel);
+        // weapons 作为 DishOwner 传入：Step 8 结算时用它取本局解锁的菜品写图鉴
+        manager.setup(spawner, stats, panel, weapons);
     }
 
     /**
