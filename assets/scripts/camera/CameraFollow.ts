@@ -10,10 +10,11 @@
  *   若某轴地图比视口还小（区间反转），该轴直接锁在地图中心。
  *
  * 红线：
- *   - 地图尺寸读场景节点 UITransform、视口尺寸读 Camera 组件与设计分辨率，不写死数值；
+ *   - 地图尺寸读 Config 的 GLOBAL.mapWidth / mapHeight（唯一数值源）、视口尺寸读 Camera 组件与设计分辨率，不写死数值；
  *   - lateUpdate 内不 new 对象。
  */
-import { _decorator, Component, Node, Camera, UITransform, view } from 'cc';
+import { _decorator, Component, Node, Camera, view } from 'cc';
+import { GLOBAL } from '../Config';
 
 const { ccclass } = _decorator;
 
@@ -69,14 +70,10 @@ export class CameraFollow extends Component {
         this.node.setPosition(x, y, this.node.position.z);
     }
 
-    /** 读取地图范围与视口范围 */
+    /** 读取地图范围与视口范围：地图读 Config（唯一数值源），视口读 Camera 与设计分辨率 */
     private readBounds(): void {
-        const mapNode = this.node.scene?.getChildByPath('Canvas/World/MapBlock');
-        const mapTransform = mapNode ? mapNode.getComponent(UITransform) : null;
-        if (mapTransform) {
-            this.mapHalfWidth = mapTransform.contentSize.width / 2;
-            this.mapHalfHeight = mapTransform.contentSize.height / 2;
-        }
+        this.mapHalfWidth = GLOBAL.mapWidth / 2;
+        this.mapHalfHeight = GLOBAL.mapHeight / 2;
 
         const camera = this.camera ?? this.node.getComponent(Camera);
         const design = view.getDesignResolutionSize();

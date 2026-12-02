@@ -24,6 +24,10 @@ export const ENGINE = 'cocos-creator-3.8';
 // ==================== 全局 ====================
 
 export interface GlobalConfig {
+    /** 地图宽（像素）。地图尺寸唯一数值源：场景 MapBlock 运行时按此设置 */
+    mapWidth: number;
+    /** 地图高（像素）。地图尺寸唯一数值源：场景 MapBlock 运行时按此设置 */
+    mapHeight: number;
     /** 单局总波数 */
     runWaves: number;
     /** 每波持续秒数 */
@@ -60,6 +64,8 @@ export interface GlobalConfig {
 }
 
 export const GLOBAL: GlobalConfig = {
+    mapWidth: 2000,
+    mapHeight: 1200,
     runWaves: 10,
     waveDurationSec: 20,
     breakDurationSec: 25,

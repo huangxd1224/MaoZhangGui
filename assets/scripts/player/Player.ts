@@ -106,14 +106,10 @@ export class Player extends Component {
         this.node.setPosition(x, y, pos.z);
     }
 
-    /** 从场景里的地图色块读取地图范围（不写死数值） */
+    /** 地图范围读 Config 的 mapWidth / mapHeight（唯一数值源），不再依赖场景节点 */
     private readMapBounds(): void {
-        const mapNode = this.node.scene?.getChildByPath('Canvas/World/MapBlock');
-        const mapTransform = mapNode ? mapNode.getComponent(UITransform) : null;
-        if (mapTransform) {
-            this.mapHalfWidth = mapTransform.contentSize.width / 2;
-            this.mapHalfHeight = mapTransform.contentSize.height / 2;
-        }
+        this.mapHalfWidth = GLOBAL.mapWidth / 2;
+        this.mapHalfHeight = GLOBAL.mapHeight / 2;
         const selfTransform = this.node.getComponent(UITransform);
         if (selfTransform) {
             this.selfRadius = Math.min(selfTransform.contentSize.width, selfTransform.contentSize.height) / 2;

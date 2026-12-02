@@ -63,7 +63,7 @@ export class EnemySpawner extends Component {
     /** 原型允许的敌人 id（过滤刷怪池用） */
     private readonly prototypeIds: Set<string> = new Set<string>(PROTOTYPE_ENEMIES.map((e) => e.id));
 
-    /** 地图中心与半宽半高（从场景的 MapBlock 读取，不写死） */
+    /** 地图中心与半宽半高（读 Config 的 mapWidth / mapHeight，地图中心恒为原点） */
     private mapCenterX = 0;
     private mapCenterY = 0;
     private mapHalfWidth = 0;
@@ -459,16 +459,12 @@ export class EnemySpawner extends Component {
         return this.spawnPos;
     }
 
-    /** 从场景的 MapBlock 读取地图范围 */
+    /** 读取地图范围：Config 的 mapWidth / mapHeight（唯一数值源），不再读场景节点 */
     private readMapBounds(): void {
-        const mapNode = this.node.scene?.getChildByPath('Canvas/World/MapBlock');
-        const mapTransform = mapNode ? mapNode.getComponent(UITransform) : null;
-        if (mapTransform) {
-            this.mapHalfWidth = mapTransform.contentSize.width / 2;
-            this.mapHalfHeight = mapTransform.contentSize.height / 2;
-            this.mapCenterX = mapNode ? mapNode.position.x : 0;
-            this.mapCenterY = mapNode ? mapNode.position.y : 0;
-        }
+        this.mapHalfWidth = GLOBAL.mapWidth / 2;
+        this.mapHalfHeight = GLOBAL.mapHeight / 2;
+        this.mapCenterX = 0;
+        this.mapCenterY = 0;
     }
 
     /** 对象池工厂：创建一个敌人节点（灰盒色块 + 类型文字） */

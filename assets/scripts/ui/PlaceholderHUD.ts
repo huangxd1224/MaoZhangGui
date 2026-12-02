@@ -149,12 +149,14 @@ export class PlaceholderHUD extends Component {
         }
     }
 
-    /** 地图色块 2000×1200（含网格线，便于辨认地图结构） */
+    /** 地图色块（含网格线，便于辨认地图结构）。尺寸以 Config 为准：先把 MapBlock 对齐 GLOBAL.mapWidth / mapHeight 再画 */
     private drawGround(): void {
         const node = this.node.getChildByPath('World/MapBlock');
         if (!node) { return; }
         const g = node.getComponent(Graphics);
         const t = node.getComponent(UITransform);
+        // 唯一数值源：场景里的尺寸只是初始值，运行时按 Config 对齐
+        t.setContentSize(GLOBAL.mapWidth, GLOBAL.mapHeight);
         const w = t.contentSize.width;
         const h = t.contentSize.height;
         g.clear();
